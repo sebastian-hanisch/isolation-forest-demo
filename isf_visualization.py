@@ -106,7 +106,7 @@ def build_convergence(steps, curves, anomaly_flags):
     fig = go.Figure()
     for j in range(curves.shape[1]):
         fig.add_trace(go.Scatter(x=[str(k) for k in steps], y=curves[:, j], mode="lines", line=dict(color=RED if anomaly_flags[j] else BLUE, width=2), opacity=0.8, hoverinfo="skip", showlegend=False))
-    fig.update_layout(height=320, margin=dict(l=10, r=10, t=10, b=10), xaxis=dict(title="Anzahl Bäume", type="category"), yaxis=dict(title="Anomalie-Wert", range=[0.2, 1.0]))
+    fig.update_layout(height=320, margin=dict(l=10, r=10, t=10, b=10), xaxis=dict(title="Anzahl Bäume", type="category"), yaxis=dict(title="Anomalie-Score", range=[0.2, 1.0]))
     return lock_axes(fig)
 
 

@@ -122,7 +122,7 @@ st.markdown(
     """
 Die Wurzel der Linie, der **Elliptic Envelope**, beschreibt die normalen Touren als **eine Gauß'sche Wolke** und markiert, was außerhalb der Ellipse liegt. Der **Isolation Forest** dreht die Frage um: er beschreibt nichts Normales,
 sondern fragt, **wie schnell sich eine Tour vom Rest abtrennen lässt**. Dazu werden zufällige Schnitte gemacht - ein zufälliges Merkmal, ein zufälliger Schnittpunkt zwischen kleinstem und größtem Wert -, immer weiter, bis jede Tour allein ist.
-Eine Sonderfahrt liegt abseits und ist nach wenigen Schnitten allein (**kurzer Pfad**), eine normale Tour steckt mitten im Rest und braucht viele. Der Mittelwert der Pfadlängen über viele solcher Bäume ergibt den **Anomalie-Wert**.
+Eine Sonderfahrt liegt abseits und ist nach wenigen Schnitten allein (**kurzer Pfad**), eine normale Tour steckt mitten im Rest und braucht viele. Der Mittelwert der Pfadlängen über viele solcher Bäume ergibt den **Anomalie-Score**.
 Keine Dichte, keine Abstände, kein Formmodell - dafür eigene Schwächen. Was das gegenüber der Wurzel bringt und wo es endet, misst diese Demo - mit Siegen und Niederlagen.
 """
 )
@@ -131,7 +131,7 @@ Keine Dichte, keine Abstände, kein Formmodell - dafür eigene Schwächen. Was d
 with st.expander("💬 In einfachen Worten"):
     st.markdown(
         """
-Stellen Sie sich Lieferrouten als Punkte in einer Wolke vor. Die meisten Touren ähneln sich, einige Sonderfahrten liegen abseits. Der **Isolation Forest** beschreibt nicht, was normal ist. Er fragt, wie schnell sich eine Tour vom Rest abtrennen lässt. Dazu wird die Wolke immer wieder an einer zufälligen Stelle durchgeschnitten, bis eine Tour allein steht. Eine Sonderfahrt liegt abseits und ist nach wenigen Schnitten allein, eine normale Tour mitten im Rest braucht viele. Der Mittelwert über viele solcher Zufallsbäume ergibt den Anomalie-Wert. Die Demo zeigt, wo das gut gelingt und wo nicht: Die Rangfolge ist oft stark, die Entscheidungsschwelle dagegen ein eigenes Problem. Die Daten sind künstlich erzeugt.
+Stellen Sie sich Lieferrouten als Punkte in einer Wolke vor. Die meisten Touren ähneln sich, einige Sonderfahrten liegen abseits. Der **Isolation Forest** beschreibt nicht, was normal ist. Er fragt, wie schnell sich eine Tour vom Rest abtrennen lässt. Dazu wird die Wolke immer wieder an einer zufälligen Stelle durchgeschnitten, bis eine Tour allein steht. Eine Sonderfahrt liegt abseits und ist nach wenigen Schnitten allein, eine normale Tour mitten im Rest braucht viele. Der Mittelwert über viele solcher Zufallsbäume ergibt den Anomalie-Score. Die Demo zeigt, wo das gut gelingt und wo nicht: Die Rangfolge ist oft stark, die Entscheidungsschwelle dagegen ein eigenes Problem. Die Daten sind künstlich erzeugt.
 
 [Ausführlich und verständlich erklärt, mit Fachteil](https://sebastianhanisch.net/isolation-forest-erklaert.html)
         """
@@ -149,7 +149,7 @@ with st.expander("So funktioniert der Isolation Forest", expanded=True):
 1. **Unterstichprobe.** Jeder Baum sieht nur $\\psi$ zufällig gezogene Touren (Standard 256), nicht alle. Das ist Absicht: kleine Stichproben verhindern, dass dichte Anomaliegruppen sich gegenseitig verdecken (Masking).
 2. **Zufälliger Baum.** Je Knoten: ein zufälliges Merkmal und ein **gleichverteilter Schnittpunkt** zwischen Minimum und Maximum der Touren im Knoten. Links landet, was kleiner ist, rechts der Rest. Weiter, bis jede Tour allein ist oder die Tiefe $\\lceil \\log_2 \\psi \\rceil$ erreicht ist.
 3. **Pfadlänge.** $h(x)$ = Zahl der Schnitte bis $x$ allein ist (plus $c(n)$ für die nicht mehr getrennten Touren im Blatt). Anomalien haben kurze Pfade.
-4. **Anomalie-Wert.** $s(x) = 2^{-E[h(x)] / c(\\psi)}$, $c(\\psi) = 2H(\\psi-1) - 2(\\psi-1)/\\psi$: nahe 1 = sehr leicht zu isolieren, um 0,5 = normal (kein Unterschied zu einer erfolglosen Suche im Suchbaum), nahe 0 = sehr dicht.
+4. **Anomalie-Score.** $s(x) = 2^{-E[h(x)] / c(\\psi)}$, $c(\\psi) = 2H(\\psi-1) - 2(\\psi-1)/\\psi$: nahe 1 = sehr leicht zu isolieren, um 0,5 = normal (kein Unterschied zu einer erfolglosen Suche im Suchbaum), nahe 0 = sehr dicht.
 5. **Schwelle.** Es gibt keine Verteilungsannahme, deshalb keine kalibrierte Fehlalarmrate: entweder die Faustregel "Score über 0,5" oder ein **erwarteter Anteil** (die größten Werte markieren) - beides misst diese Demo.
 
 Was **nicht** vorausgesetzt wird: eine Verteilungsform, ein Normalbereich, mehr Touren als Merkmale. Was **nicht** gilt: Drehungsinvarianz - die Schnitte sind **achsenparallel**, gedrehte Daten werden anders bewertet (Ghost-Regionen).
@@ -243,7 +243,7 @@ with st.sidebar:
         seed_widget("cutoff_slider")
         cutoff = st.slider(
             "Score-Schwelle (Isolation Forest)", *bounds("cutoff_slider"), key="cutoff_slider", step=0.01,
-            help="Ab welchem Anomalie-Wert eine Tour markiert wird. Bei 0.45 / 0.5 / 0.55 / 0.6 / 0.65: F1 0.82 / 0.96 / 0.97 / 0.83 / 0.55, Recall 1.00 / 0.99 / 0.94 / 0.71 / 0.38, Fehlalarmrate 0.050 / 0.009 / 0.001 / 0 / 0 (Standardfall).",
+            help="Ab welchem Anomalie-Score eine Tour markiert wird. Bei 0.45 / 0.5 / 0.55 / 0.6 / 0.65: F1 0.82 / 0.96 / 0.97 / 0.83 / 0.55, Recall 1.00 / 0.99 / 0.94 / 0.71 / 0.38, Fehlalarmrate 0.050 / 0.009 / 0.001 / 0 / 0 (Standardfall).",
         )
         seed_widget("quantile_slider")
         quantile = st.slider(
@@ -340,13 +340,13 @@ def _render(current_step):
             c1, c2 = st.columns(2)
             c1.markdown("**Mittlere Pfadlänge je Tour** (über alle Bäume; gestrichelt: c(ψ))")
             c1.plotly_chart(build_mean_paths(mean_paths, ds.anomaly, c_psi), width="stretch", key="step_mean_paths")
-            c2.markdown("**Anomalie-Wert nach den ersten k Bäumen** (sechs Sonderfahrten rot, sechs normale Touren blau)")
+            c2.markdown("**Anomalie-Score nach den ersten k Bäumen** (sechs Sonderfahrten rot, sechs normale Touren blau)")
             conv = isf.score_convergence(a.paths[:, conv_ids], a.forest.psi, steps_c)
             c2.plotly_chart(build_convergence(steps_c, conv, ds.anomaly[conv_ids]), width="stretch", key="step_convergence")
         elif current_step == 4:
             c1, c2 = st.columns(2)
-            c1.markdown("**Anomalie-Wert (Score)** der normalen und der Sonderfahrten, mit der Schwelle")
-            c1.plotly_chart(build_scores(scores_if, ds.anomaly, ifs["threshold"], "Anomalie-Wert des Isolation Forest"), width="stretch", key="step_scores")
+            c1.markdown("**Anomalie-Score** der normalen und der Sonderfahrten, mit der Schwelle")
+            c1.plotly_chart(build_scores(scores_if, ds.anomaly, ifs["threshold"], "Anomalie-Score des Isolation Forest"), width="stretch", key="step_scores")
             c2.markdown("**Als Anomalie markierte Touren** (Kreise) in der Ebene der Hauptrichtungen")
             c2.plotly_chart(build_scatter(P, ds.anomaly, flag_i), width="stretch", key="step_flagged")
         else:
@@ -373,11 +373,11 @@ elif step == 2:
     st.caption(f"Jeder Schnitt wählt ein Merkmal und einen Schnittpunkt zufällig zwischen kleinstem und größtem Wert im Knoten. Die Sonderfahrt liegt abseits: sie ist im Baum oben nach {len(isf.point_path(tree2d, P[i_anom])[0])} Schnitten allein, "
                f"die normale Tour braucht {len(isf.point_path(tree2d, P[i_norm])[0])}. Im echten Wald mit {n_total} Merkmalen: mittlere Pfadlänge {a.paths[:, i_anom].mean():.1f} gegen {a.paths[:, i_norm].mean():.1f} (c(ψ) = {c_psi:.1f}, ψ = {a.forest.psi}).")
 elif step == 3:
-    st.caption(f"Mittlere Pfadlänge der Sonderfahrten {mean_paths[ds.anomaly].mean():.1f}, der normalen Touren {mean_paths[~ds.anomaly].mean():.1f} (c(ψ) = {c_psi:.1f}). Mit mehr Bäumen wird der Anomalie-Wert stabil: "
+    st.caption(f"Mittlere Pfadlänge der Sonderfahrten {mean_paths[ds.anomaly].mean():.1f}, der normalen Touren {mean_paths[~ds.anomaly].mean():.1f} (c(ψ) = {c_psi:.1f}). Mit mehr Bäumen wird der Anomalie-Score stabil: "
                "die Rangfolge steht schon nach wenigen Bäumen, die Feinheit (und damit die Entscheidung an der Schwelle) braucht mehr.")
 elif step == 4:
     st.caption(f"Schwelle {ifs['threshold']:.2f} " + ("(nominell 0.5: alles Normale liegt darum)" if settings.threshold_kind == "standard" else f"(die größten {int(flag_i.sum())} Werte = angenommener Anteil {settings.share} %)")
-               + f". Der mittlere Anomalie-Wert der normalen Touren ist {scores_if[~ds.anomaly].mean():.2f}, der der Sonderfahrten {scores_if[ds.anomaly].mean():.2f}; markiert wurden {int(flag_i.sum())} Touren "
+               + f". Der mittlere Anomalie-Score der normalen Touren ist {scores_if[~ds.anomaly].mean():.2f}, der der Sonderfahrten {scores_if[ds.anomaly].mean():.2f}; markiert wurden {int(flag_i.sum())} Touren "
                f"(Recall {_pct(ifs['recall'])}, Fehlalarmrate {ifs['false_alarm']:.1%}).")
 else:
     st.caption("Die ROC-Kurve zeigt die Rangfolge (AUC), die Balken die Wirkung der Schwelle: eine perfekte Rangfolge kann trotzdem viele Fehlalarme oder verpasste Anomalien haben, wenn die Schwelle nicht passt.")
@@ -393,7 +393,7 @@ st.caption(
 )
 best_root = vd["best_root_auc"]
 m1, m2, m3, m4 = st.columns(4)
-m1.metric("AUC (Isolation Forest)", f"{ifs['auc']:.2f}", delta=f"beste Wurzel {best_root:.2f}", delta_color="off", help="Rangfolge der Anomalie-Werte; im Delta die bessere AUC von klassisch und robust.")
+m1.metric("AUC (Isolation Forest)", f"{ifs['auc']:.2f}", delta=f"beste Wurzel {best_root:.2f}", delta_color="off", help="Rangfolge der Anomalie-Scores; im Delta die bessere AUC von klassisch und robust.")
 m2.metric("Recall (Isolation Forest)", _pct(ifs["recall"]), delta=f"klassisch {_pct(cs['recall'])} · robust {_pct(rs['recall'])}", delta_color="off", help=f"Anteil der {n_anom} Sonderfahrten, die bei der Schwelle markiert werden.")
 m3.metric("Fehlalarmrate (Isolation Forest)", f"{ifs['false_alarm']:.1%}", delta=f"klassisch {cs['false_alarm']:.1%} · robust {rs['false_alarm']:.1%}", delta_color="off",
           help="Anteil der normalen Touren, die als Anomalie markiert werden.")
@@ -512,7 +512,7 @@ if st.session_state.get("dimension_on"):
     st.markdown("**Tourenzahl × Merkmalszahl**")
     st.plotly_chart(build_dimension(dt), width="stretch", key="dimension_chart")
     st.caption("Mittel über 5 feste Datensätze. Die AUC des Isolation Forest bleibt bei jeder Tourenzahl und Merkmalszahl bei 0.99-1.00, auch wenn nicht mehr Touren als Merkmale da sind (die robuste Schätzung liegt dort im Zufallsbereich, um 0.35-0.6, je nach Rechner). "
-               "Rauschmerkmale kosten kaum Rangfolge, aber die Entscheidung an der festen Schwelle 0.5 (F1 rechts oben): der Anomalie-Wert der Sonderfahrten rückt an 0.5 heran.")
+               "Rauschmerkmale kosten kaum Rangfolge, aber die Entscheidung an der festen Schwelle 0.5 (F1 rechts oben): der Anomalie-Score der Sonderfahrten rückt an 0.5 heran.")
 
 st.markdown("---")
 
@@ -571,7 +571,7 @@ with st.expander("📐 Mathematische Formulierung"):
     # erklaerseite:lesehilfe:start (erzeugt von tools/set_demo_explainer.py (Website-Repo) aus tools/content/explainers/isolation-forest-erklaert.json, nicht von Hand ändern)
     st.markdown(
         r"""
-**Lesehilfe.** Gegeben sind Touren mit ihren Kennzahlen und je Baum eine zufällige Unterstichprobe der Größe $\psi$. Gesucht ist der Anomalie-Wert $s(x, \psi)$ jeder Tour: Je kürzer ihr mittlerer Pfad bis zur Einzelstellung, desto näher liegt er an 1.
+**Lesehilfe.** Gegeben sind Touren mit ihren Kennzahlen und je Baum eine zufällige Unterstichprobe der Größe $\psi$. Gesucht ist der Anomalie-Score $s(x, \psi)$ jeder Tour: Je kürzer ihr mittlerer Pfad bis zur Einzelstellung, desto näher liegt er an 1.
 
 | Symbol | Bedeutung |
 |---|---|
@@ -585,7 +585,7 @@ with st.expander("📐 Mathematische Formulierung"):
 | $c(n)$ | mittlere Pfadlänge einer erfolglosen Suche in einem binären Suchbaum über $n$ Punkte |
 | $\gamma$ | Euler-Konstante |
 | $E[h(x)]$ | mittlere Pfadlänge über die Bäume des Waldes |
-| $s(x, \psi)$ | Anomalie-Wert: nahe 1 sehr leicht zu isolieren, 0,5 normal |
+| $s(x, \psi)$ | Anomalie-Score: nahe 1 sehr leicht zu isolieren, 0,5 normal |
 
 [Schritt für Schritt erklärt, mit Herleitung und Literatur](https://sebastianhanisch.net/isolation-forest-erklaert.html#fachleute)
         """
@@ -598,7 +598,7 @@ Abbruch bei $|Q| = 1$, gleichen Punkten oder Tiefe $\lceil \log_2 \psi \rceil$.
 
 **Pfadlänge.** $h(x) = e + c(|Q_\text{Blatt}|)$ mit $e$ = Zahl der Schnitte bis zum Blatt; $c(n) = 2\,(\ln(n-1) + \gamma) - 2(n-1)/n$ für $n > 2$, $c(2) = 1$, $c(1) = 0$ ($\gamma$ Euler-Konstante): die mittlere Pfadlänge einer erfolglosen Suche in einem binären Suchbaum über $n$ Punkte.
 
-**Anomalie-Wert.** $s(x, \psi) = 2^{-E[h(x)] / c(\psi)}$, $E$ über die Bäume des Waldes. $E[h] \to 0$: $s \to 1$; $E[h] = c(\psi)$: $s = 0{,}5$; $E[h] \to \psi - 1$: $s \to 0$.
+**Anomalie-Score.** $s(x, \psi) = 2^{-E[h(x)] / c(\psi)}$, $E$ über die Bäume des Waldes. $E[h] \to 0$: $s \to 1$; $E[h] = c(\psi)$: $s = 0{,}5$; $E[h] \to \psi - 1$: $s \to 0$.
 
 **Schwelle.** Standard: $s > 0{,}5$ (Faustregel, nicht kalibriert). Alternativ die $\operatorname{round}(\alpha n)$ größten Werte (mindestens einen) bei angenommenem Anteil $\alpha$. **Vergleich:** klassisch und robust mit dem Mahalanobis-Abstand $d^2$ und $\chi^2_{p,\,q}$ (siehe elliptic-envelope-demo; MCD als FastMCD).
 
