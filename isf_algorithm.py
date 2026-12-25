@@ -135,7 +135,7 @@ def path_lengths(forest, X):
 
 
 def score_from_paths(paths, psi):
-    """Anomalie-Wert s = 2^(-E[h] / c(psi)) aus den Pfadlängen (Bäume x n): nahe 1 = leicht zu isolieren, um 0.5 = normal, nahe 0 = sehr dicht."""
+    """Anomalie-Wert s = 2^(-E[h] / c(psi)) aus den Pfadlängen (Bäume x n): nahe 1 = leicht zu isolieren, um 0.5 = normal, darunter = dicht (durch das Tiefenlimit nach unten begrenzt, bei psi = 256 nie unter 0.29)."""
     return 2.0 ** (-paths.mean(axis=0) / float(c_factor(psi)))
 
 

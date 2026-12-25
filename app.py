@@ -146,10 +146,10 @@ st.caption(
 with st.expander("So funktioniert der Isolation Forest", expanded=True):
     st.markdown(
         """
-1. **Unterstichprobe.** Jeder Baum sieht nur $\\psi$ zufällig gezogene Touren (Standard 256), nicht alle. Das ist Absicht: kleine Stichproben verhindern, dass dichte Anomaliegruppen sich gegenseitig verdecken (Masking).
+1. **Unterstichprobe.** Jeder Baum sieht nur $\\psi$ zufällig gezogene Touren (Standard 256). Das ist Absicht (Liu u. a.): in kleinen Stichproben verdecken dichte Anomaliegruppen sich weniger gegenseitig (Masking); es mildert das Problem, löst es aber nicht. Bei 300 Touren ist $\\psi = 256$ allerdings kaum eine Teilstichprobe.
 2. **Zufälliger Baum.** Je Knoten: ein zufälliges Merkmal und ein **gleichverteilter Schnittpunkt** zwischen Minimum und Maximum der Touren im Knoten. Links landet, was kleiner ist, rechts der Rest. Weiter, bis jede Tour allein ist oder die Tiefe $\\lceil \\log_2 \\psi \\rceil$ erreicht ist.
 3. **Pfadlänge.** $h(x)$ = Zahl der Schnitte bis $x$ allein ist (plus $c(n)$ für die nicht mehr getrennten Touren im Blatt). Anomalien haben kurze Pfade.
-4. **Anomalie-Score.** $s(x) = 2^{-E[h(x)] / c(\\psi)}$, $c(\\psi) = 2H(\\psi-1) - 2(\\psi-1)/\\psi$: nahe 1 = sehr leicht zu isolieren, um 0,5 = normal (kein Unterschied zu einer erfolglosen Suche im Suchbaum), nahe 0 = sehr dicht.
+4. **Anomalie-Score.** $s(x) = 2^{-E[h(x)] / c(\\psi)}$, $c(\\psi) = 2H(\\psi-1) - 2(\\psi-1)/\\psi$: nahe 1 = sehr leicht zu isolieren, um 0,5 = normal (kein Unterschied zu einer erfolglosen Suche im Suchbaum), darunter = liegt in dichten Bereichen (bei $\\psi = 256$ wegen des Tiefenlimits nie unter 0,29).
 5. **Schwelle.** Es gibt keine Verteilungsannahme, deshalb keine kalibrierte Fehlalarmrate: entweder die Faustregel "Score über 0,5" oder ein **erwarteter Anteil** (die größten Werte markieren) - beides misst diese Demo.
 
 Was **nicht** vorausgesetzt wird: eine Verteilungsform, ein Normalbereich, mehr Touren als Merkmale. Was **nicht** gilt: Drehungsinvarianz - die Schnitte sind **achsenparallel**, gedrehte Daten werden anders bewertet (Ghost-Regionen).
@@ -195,7 +195,7 @@ with st.sidebar:
     curvature = st.slider(
         "Krümmung des Normalbereichs", *bounds("curvature_slider"), key="curvature_slider", step=0.25,
         help="Biegt die normale Fläche (nicht mehr konvex). Bei 0 / 0.25 / 0.5 / 0.75 / 1 bleibt der F1 des Isolation Forest bei 0.96 / 0.98 / 0.97 / 0.97 / 0.95; die robuste Schätzung mit χ²-Schwelle fällt auf 0.84 / 0.49 / 0.41 / 0.39 / 0.38 "
-             "(Fehlalarmrate 0.04 auf 0.36), die klassische steigt auf 0.90-0.91. Die Rangfolge ist für alle drei gleich gut (AUC 1.00; ohne Krümmung klassisch 0.95) - der Unterschied liegt in der Schwelle.",
+             "(Fehlalarmrate 0.04 auf 0.36), die klassische steigt auf 0.90-0.91. Die Rangfolge ist für alle drei fast gleich gut (AUC 1.00, klassisch bei Krümmung 0.25: 0.99, ohne Krümmung 0.95) - der Unterschied liegt vor allem in der Schwelle.",
     )
     noise = st.slider(
         "Rauschen", *bounds("noise_slider"), key="noise_slider", step=0.05,
@@ -417,7 +417,7 @@ elif code == "root_wins":
     st.warning(f"⚠️ Die robuste Schätzung der Wurzel trennt besser: AUC {_t['robust_auc']:.2f} gegen {_t['iforest_auc']:.2f}.")
 elif code == "gap":
     st.warning(f"⚠️ Die Anomalien liegen in der Lücke zwischen den Betriebsarten: AUC {_t['iforest_auc']:.2f} beim Isolation Forest, {_t['robust_auc']:.2f} robust, {_t['classical_auc']:.2f} klassisch. Als dichte Gruppe zwischen den Betriebsarten "
-               f"sind sie selbst ein weiterer Modus - F1 nur {_t['iforest_f1']:.2f}. Bei wenigen, verstreuten Anomalien in der Lücke (2 %) findet der Isolation Forest sie besser (AUC 0.81).")
+               f"sind sie selbst ein weiterer Modus - F1 nur {_t['iforest_f1']:.2f}. Bei nur 2 % Anomalien in der Lücke findet der Isolation Forest sie besser (AUC 0.81).")
 elif code == "threshold_off":
     st.warning(f"⚠️ Die Schwelle passt nicht: die Rangfolge ist perfekt (AUC {_t['iforest_auc']:.2f}), aber bei der gewählten Schwelle ist F1 {_t['iforest_f1']:.2f} (Recall {_pct(_t['iforest_recall'])}, Fehlalarmrate {_t['iforest_false_alarm']:.1%}); "
                f"mit dem wahren Anteil wären es {a.oracle_f1:.2f}. Der Isolation Forest hat keine kalibrierte Fehlalarmrate - anders als das χ²-Quantil der Wurzel unter der Gauß-Annahme.")
@@ -497,7 +497,7 @@ if st.session_state.get("modes_on"):
         mt = _modes(tuple(kv for kv in base_data if kv[0] not in ("kind", "n_modes")), settings)
     st.plotly_chart(build_modes(mt), width="stretch", key="modes_chart")
     st.caption("AUC der drei Detektoren (Mittel über 5 feste Datensätze). Verstreute Anomalien findet der Isolation Forest bei jeder Zahl von Betriebsarten (AUC 1.00), wo die robuste Schätzung nachlässt; "
-               "bei einer dichten Gruppe abseits ist die robuste Schätzung bei einer und zwei Betriebsarten besser (1.00 gegen 0.95 und 0.98), bei drei Betriebsarten der Isolation Forest (0.95 gegen 0.78); Anomalien in der Lücke findet keiner zuverlässig (drei Betriebsarten: Isolation Forest 0.27, unter Raten). Der Krümmungs-Sweep oben zeigt: gekrümmter Normalbereich ändert die Rangfolge nicht, nur die χ²-Schwelle.")
+               "bei einer dichten Gruppe abseits ist die robuste Schätzung bei einer und zwei Betriebsarten besser (1.00 gegen 0.95 und 0.98), bei drei Betriebsarten der Isolation Forest (0.95 gegen 0.78); Anomalien in der Lücke findet keiner zuverlässig (drei Betriebsarten: Isolation Forest 0.27, unter Raten). Der Krümmungs-Sweep oben zeigt: ein gekrümmter Normalbereich ändert die Rangfolge kaum, er trifft vor allem die χ²-Schwelle.")
 
 st.markdown("---")
 
@@ -527,9 +527,9 @@ if st.session_state.get("threshold_on"):
     c1.plotly_chart(build_cutoff(tt["cutoff"]), width="stretch", key="cutoff_chart")
     c2.markdown("**F1 bei falsch angenommenem Anteil** (½×, 1×, 2× des wahren)")
     c2.plotly_chart(build_wrong_share(tt["wrong_share"]), width="stretch", key="wrong_share_chart")
-    st.table({"Tourenzahl": [r["n"] for r in tt["normal_scores"]], "mittlerer Score der normalen Touren": [f"{r['median']:.3f}" for r in tt["normal_scores"]]})
-    st.caption("Links: die Score-Schwelle 0.5 ist eine Faustregel - F1 ist bei 0.5-0.55 am besten und fällt zu beiden Seiten. Rechts: ein falscher angenommener Anteil kostet alle drei Detektoren gleich viel, denn dann entscheidet nur die Rangfolge, "
-               "die aber bei allen (fast) perfekt ist. Tabelle: der mittlere Score der Normalen hängt von der Tourenzahl ab (bei kleinen Stichproben höher) - die nominelle Schwelle 0.5 ist nur ungefähr.")
+    st.table({"Tourenzahl": [r["n"] for r in tt["normal_scores"]], "Median-Score der normalen Touren": [f"{r['median']:.3f}" for r in tt["normal_scores"]]})
+    st.caption("Links: die Score-Schwelle 0.5 ist eine Faustregel - F1 ist bei 0.5-0.55 am besten und fällt zu beiden Seiten. Rechts: ein falscher angenommener Anteil senkt F1 bei allen drei Detektoren, weil dann zu wenige oder zu viele Touren markiert werden, auch wenn die Rangfolge (fast) perfekt ist. "
+               "Tabelle: der Median-Score der Normalen (Mittel über die Datensätze) hängt von der Tourenzahl ab (bei kleinen Stichproben höher) - die nominelle Schwelle 0.5 ist nur ungefähr.")
 
 st.markdown("---")
 
@@ -541,7 +541,7 @@ if st.session_state.get("masking_on"):
         mk = _masking(tuple(kv for kv in base_data if kv[0] not in ("kind", "contamination", "n_modes")), settings)
     st.plotly_chart(build_masking(mk), width="stretch", key="masking_chart")
     st.caption("Mittel über 5 feste Datensätze, eine Betriebsart. Der Isolation Forest verliert früher als die robuste Schätzung (AUC 0.85 gegen 1.00 bei 20 %), ist aber besser als die klassische (0.62), und bei 30 % ist er der einzige der drei deutlich über Raten (0.70 gegen 0.52 klassisch und 0.49 robust). "
-               "Rechts: eine kleinere Unterstichprobe hilft (bei 30 %: 0.84 mit ψ = 16, 0.70 mit ψ = 256) - Liu et al. begründen damit die kleinen ψ. Ab etwa 40 % versagen alle: die Gruppe ist dann der Normalbereich.")
+               "Rechts: eine kleinere Unterstichprobe hilft (bei 30 %: 0.84 mit ψ = 16, 0.70 mit ψ = 256) - Liu et al. begründen damit die kleinen ψ. Bei 40 % liegen alle drei unter Raten.")
 
 st.markdown("---")
 
@@ -598,7 +598,7 @@ Abbruch bei $|Q| = 1$, gleichen Punkten oder Tiefe $\lceil \log_2 \psi \rceil$.
 
 **Pfadlänge.** $h(x) = e + c(|Q_\text{Blatt}|)$ mit $e$ = Zahl der Schnitte bis zum Blatt; $c(n) = 2\,(\ln(n-1) + \gamma) - 2(n-1)/n$ für $n > 2$, $c(2) = 1$, $c(1) = 0$ ($\gamma$ Euler-Konstante): die mittlere Pfadlänge einer erfolglosen Suche in einem binären Suchbaum über $n$ Punkte.
 
-**Anomalie-Score.** $s(x, \psi) = 2^{-E[h(x)] / c(\psi)}$, $E$ über die Bäume des Waldes. $E[h] \to 0$: $s \to 1$; $E[h] = c(\psi)$: $s = 0{,}5$; $E[h] \to \psi - 1$: $s \to 0$.
+**Anomalie-Score.** $s(x, \psi) = 2^{-E[h(x)] / c(\psi)}$, $E$ über die Bäume des Waldes. $E[h] \to 0$: $s \to 1$; $E[h] = c(\psi)$: $s = 0{,}5$; $E[h] > c(\psi)$: $s < 0{,}5$. Nach unten begrenzt das Tiefenlimit den Score: $h$ ist höchstens Tiefenlimit $+\, c(\psi - \text{Tiefenlimit})$, für $\psi = 256$ also $8 + c(248) \approx 18{,}2$ und damit $s \ge 0{,}29$.
 
 **Schwelle.** Standard: $s > 0{,}5$ (Faustregel, nicht kalibriert). Alternativ die $\operatorname{round}(\alpha n)$ größten Werte (mindestens einen) bei angenommenem Anteil $\alpha$. **Vergleich:** klassisch und robust mit dem Mahalanobis-Abstand $d^2$ und $\chi^2_{p,\,q}$ (siehe elliptic-envelope-demo; MCD als FastMCD).
 

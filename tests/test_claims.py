@@ -6,6 +6,7 @@ from functools import lru_cache
 import numpy as np
 import pytest
 
+import isf_algorithm as isf
 import isf_constants as C
 import isf_evaluation as ev
 
@@ -103,7 +104,7 @@ def test_contamination_sweep(c, if_f1, rob_f1, cla_recall):
 
 
 def test_dense_group_the_root_is_better_up_to_25_percent_and_isolation_forest_at_30():
-    for c, if_auc, rob_auc, cla_auc in ((10, 0.95, 1.00, 0.83), (20, 0.85, 1.00, 0.62), (30, 0.70, 0.49, 0.52), (40, 0.40, 0.39, 0.44)):
+    for c, if_auc, rob_auc, cla_auc in ((10, 0.95, 1.00, 0.83), (20, 0.85, 1.00, 0.62), (25, 0.79, 1.00, 0.56), (30, 0.70, 0.49, 0.52), (40, 0.40, 0.39, 0.44)):
         near(m("iforest", "auc", kind="cluster", contamination=c), if_auc)
         near(m("robust", "auc", kind="cluster", contamination=c), rob_auc)
         near(m("classical", "auc", kind="cluster", contamination=c), cla_auc)
@@ -111,6 +112,21 @@ def test_dense_group_the_root_is_better_up_to_25_percent_and_isolation_forest_at
     assert m("iforest", "auc", kind="cluster", contamination=30) > m("robust", "auc", kind="cluster", contamination=30) + 0.15
     near(m("iforest", "f1", kind="cluster", contamination=20), 0.44)
     near(m("iforest", "false_alarm", kind="cluster", contamination=20), 0.137, 0.02)
+
+
+def test_score_has_a_floor_because_of_the_height_limit():
+    """App, Mathe: h ist höchstens Tiefenlimit + c(psi - Tiefenlimit), für psi = 256 also rund 18,2, damit s >= 0,29."""
+    psi = 256
+    limit = isf.height_limit(psi)
+    h_max = limit + float(isf.c_factor(psi - limit))
+    near(h_max, 18.18, 0.01)
+    near(2.0 ** (-h_max / float(isf.c_factor(psi))), 0.292, 0.001)
+    for a in runs():
+        assert a.forest.psi == psi and a.paths.max() <= h_max + 1e-9 and a.values["iforest"].min() >= 0.29
+
+
+def test_classical_auc_at_curvature_025_is_099_not_100():
+    near(m("classical", "auc", curvature=0.25), 0.993, 0.004)
 
 
 def test_gap_anomalies_are_barely_above_chance_for_the_isolation_forest_and_below_for_the_root():
